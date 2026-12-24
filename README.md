@@ -1,251 +1,394 @@
-<div align="center">
-   <h1>ID Document Liveness Detection Linux SDK</h1>
-   <img src=https://miniai.live/wp-content/uploads/2024/02/logo_name-1-768x426-1.png alt="MiniAiLive Logo"
-   width="300">
-</div>
+# Linux Guide: MiniAiLive ID Recognition + Liveness API
 
-## Welcome to the [MiniAiLive](https://www.miniai.live/)!
-Welcome to the ID Document Liveness Detection SDK! MiniAiLive's Complete Document Liveness Detection Solution for Digital Onboarding here!
-With 70% of fraud in digital onboarding and KYC happening with document fraud—or document presentation attacks—identity verification is a critical line of defense against the financial and reputational damage of document fraud. That’s where document liveness detection software comes in. It detects when an identity document is not genuine but instead a document presentation attack.
-With our product suite, you can address the three most common presentation attacks universally across all the common types of identity documents anywhere in the world without needing to train on document templates.
-Try it out today!
+How to set up a fresh Linux machine, get the machine code, activate the license and run the API.
 
-> **Note**
->
-> - Our SDK is fully on-premise, processing all happens on hosting server and no data leaves server.
+**Contents**
 
-## Table of Contents
+1. [Requirements](#1-requirements)
+2. [Choose how to run it](#2-choose-how-to-run-it)
+3. [Prepare the project](#3-prepare-the-project)
+4. [Method A: Docker](#4-method-a-docker)
+5. [Method B: Direct install](#5-method-b-direct-install)
+6. [Get the machine code](#6-get-the-machine-code)
+7. [Activate the license](#7-activate-the-license)
+8. [Use the API](#8-use-the-api)
+9. [Test page (optional)](#9-test-page-optional)
+10. [Everyday commands](#10-everyday-commands)
+11. [Security](#11-security)
+12. [Troubleshooting](#12-troubleshooting)
 
-- [Installation Guide](#installation-guide)
-- [API Details](#api-details)
-- [Gradio Demo](#gradio-demo)
-- [Python Test API Example](#python-test-api-example)
+---
 
-## ID-LivenessSDK Installation Guide
+## 1. Requirements
 
-### Prerequisites
+| Item | Minimum | Recommended |
+| ---- | ------- | ----------- |
+| CPU | 64-bit Intel/AMD, 2 cores | 4 cores |
+| RAM | 4 GB | 8 GB |
+| Free disk | 4 GB | 8 GB |
 
-- Python 3.6+
-- Linux
-- CPU: 2 cores or more
-- RAM: 8 GB or more
+No GPU is needed. The commands in this guide are for Ubuntu and Debian.
 
-### Installation Steps
+## 2. Choose how to run it
 
-1. **Download the ID Document LivenessDetection Linux Server Installer:**
+Check your system:
 
-   Download the Server installer for your operating system from the following link:
-   
-   [Download the On-premise Server Installer](https://drive.google.com/file/d/15aGt_Y05arm-QCH_HCxXgQ_NQj-3ZxxT/view?usp=drive_link)
+```bash
+uname -m                    # must print x86_64
+ldd --version | head -1     # shows the glibc version
+```
 
-2. **Install the On-premise Server:**
+| Your glibc version | Typical system | Use |
+| ------------------ | -------------- | --- |
+| Below 2.38 | Ubuntu 20.04, Ubuntu 22.04, Debian 12 | **Method A: Docker** |
+| 2.38 or higher | Ubuntu 24.04, Debian 13 | Method A or Method B |
 
-   Run the installer and follow the on-screen instructions to complete the installation. Go to the Download folder and run this command.
-   ```sh
-   $ cd Download
-   $ sudo dpkg -i --force-overwrite MiniAiLive-IDLiveness-LinuxServer.deb
-   ```
-<div align="center">
-   <img src=https://github.com/user-attachments/assets/0854d9a4-20ae-4dfd-a0bf-49f2469d7258 alt="MiniAiLive Installer">
-</div>
-   You can refer our Documentation here. https://docs.miniai.live
+> Do not upgrade glibc by hand. It can break the whole system.
 
-3. **Request License and Update:**
+Choose the method **before** you request a license. The machine code may differ between Docker and a direct install, and the license works only with the code it was issued for.
 
-   You can generate the License Request file by using this command:
-   ```sh
-   $ cd /opt/mini-idliveness/
-   $ sudo ./MiRequest request /home/ubuntu/Download/trial_key.miq
-   ```
-<div align="center">
-   <img src=https://github.com/user-attachments/assets/326a1cef-98ad-49ef-83b4-caaafa26e05f alt="MiniAiLive Installer">
-</div>
-   Then you can see the license request file on your directory, and send it to us via email or WhatsApp. We will send the license based on your Unique Request file, then you can upload the license file to allow to use. Refer the below images.
+## 3. Prepare the project
 
-   ```sh
-   $ sudo ./MiRequest update /home/ubuntu/Download/trial_key.mis
-   ```
-<div align="center">
-   <img src=https://github.com/user-attachments/assets/db91f12a-3b41-4975-bd55-78584732304a alt="MiniAiLive Installer">
-</div>
+The commands below assume this project folder. Change the path if yours is different.
 
-4. **Verify Installation:**
+```bash
+cd ~/Documents/ID-Document-Recognition-LivenessDetection-Linux
+```
 
-   After installation, verify that the On-premise Server is correctly installed by using this command:
-   ```sh
-   $ systemctl list-units --state running
-   ```
-   If you can see 'Mini-idliveness-svc.service', the server has been installed successfully. Refer the below image.
-<div align="center">
-   <img src=https://github.com/user-attachments/assets/dfaadf90-af67-440c-8988-26819d126864 alt="MiniAiLive Installer">
-</div>
+The engine files come separately from MiniAiLive. Put all of them directly in `lib/cpu/`, with no subfolder. Check the three main files:
 
-## ID-LivenessSDK API Details
+```bash
+ls lib/cpu/libMiniAiIDSDK.so lib/cpu/libminiai-eng.so lib/cpu/miniai_idsdk.dat
+```
 
-### Endpoint
+All three names must be listed. If you see `No such file or directory`, add the missing files before you continue. Windows `.dll` files do not work on Linux.
 
-- `POST http://127.0.0.1:8093/api/check_id_liveness` ID Document Liveness Detection API
-- `POST http://127.0.0.1:8093/api/check_id_liveness_base64` ID Document Liveness Detection API
-  
-### Request
+## 4. Method A: Docker
 
-- **URL:** `http://127.0.0.1:8093/api/check_id_liveness`
-- **Method:** `POST`
-- **Form Data:**
-  - `image`: The image file (PNG, JPG, etc.) to be analyzed. This should be provided as a file upload.
-<img width="1049" alt="Screenshot 2024-07-16 at 5 12 01 AM" src="https://github.com/user-attachments/assets/d8c35a5a-3556-4975-b457-a3e601a7d730">
+### 4.1 Install Docker (once)
 
-- **URL:** `http://127.0.0.1:8093/api/check_id_liveness_base64`
-- **Method:** `POST`
-- **Raw Data:**
-  - `JSON Format`:
-    {
-       "image": "--base64 image data here--"
-    }
-<img width="1049" alt="Screenshot 2024-07-16 at 5 11 34 AM" src="https://github.com/user-attachments/assets/6621a288-6bcf-4703-bba2-60c35c05fe84">
+```bash
+sudo apt update
+sudo apt install -y curl
+curl -fsSL https://get.docker.com | sudo sh
+sudo docker compose version
+```
 
-### Response
+The last command must print a version number.
 
-The API returns a JSON object with the ID document liveness detection details. Here is an example response:
-   <div align="center">
-      <img src="https://github.com/user-attachments/assets/e1c03a1b-d29a-495c-891a-26cc48a0a481" />
-   </div>
+### 4.2 Build and start the API
 
-## Gradio Demo
+Run this in the project folder:
 
-We have included a Gradio demo to showcase the capabilities of our ID Document Liveness Detection SDK. Gradio is a Python library that allows you to quickly create user interfaces for machine learning models.
+```bash
+touch license.txt
+sudo docker compose up -d --build
+```
 
-### How to Run the Gradio Demo
+Create `license.txt` before the first start, as shown. The first build takes a while.
 
-1. **Install Gradio:**
+### 4.3 Check that it runs
 
-   First, you need to install Gradio. You can do this using pip:
+```bash
+curl http://127.0.0.1:8082/api/health
+```
 
-   ```sh
-   git clone https://github.com/MiniAiLive/ID-DocumentLivenessDetection-Linux-SDK.git
-   pip install -r requirement.txt
-   cd gradio
-   ```
-2. **Run Gradio Demo:**
-   ```sh
-   python app.py
-   ```
-## Python Test API Example
+Expected answer:
 
-To help you get started with using the API, here is a comprehensive example of how to interact with the ID Document Liveness Detection API using Python. You can use API with another language you want to use like C++, C#, Ruby, Java, Javascript, and more
+```json
+{"status": "ok", "code": 0, "message": "OK", "data": {"product": "MiniAiLive IDSDK", "version": "1.0.0"}}
+```
 
-### Prerequisites
+If the connection is refused, wait a minute and try again. Then go to [step 6](#6-get-the-machine-code).
 
-- Python 3.6+
-- `requests` library (you can install it using `pip install requests`)
+## 5. Method B: Direct install
 
-### Example Script
+Only for glibc 2.38 or higher.
 
-This example demonstrates how to send an image file to the API endpoint and process the response.
+### 5.1 Install the system packages (once)
+
+```bash
+sudo apt update
+sudo apt install -y python3 python3-venv python3-pip curl libpcsclite1 psmisc
+```
+
+### 5.2 Install the Python packages (once)
+
+Run this in the project folder:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+### 5.3 Start the API
+
+```bash
+python3 app.py
+```
+
+The API prints the machine code and asks for a license key. If you have no key yet, press **Enter** to skip. The API then starts without a license.
+
+Keep this terminal open. Open a second terminal and check:
+
+```bash
+curl http://127.0.0.1:8082/api/health
+```
+
+To stop the API, press `Ctrl+C` in the first terminal.
+
+### 5.4 Start automatically at boot (optional)
+
+Do this after the license is activated. Stop the API with `Ctrl+C`, then run this in the project folder, as your normal user:
+
+```bash
+sudo tee /etc/systemd/system/idsdk.service > /dev/null <<EOF
+[Unit]
+Description=MiniAiLive ID API
+After=network.target
+
+[Service]
+User=$USER
+WorkingDirectory=$PWD
+Environment=MINIAI_NO_LICENSE_PROMPT=1
+ExecStart=$PWD/.venv/bin/python app.py
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now idsdk
+sudo systemctl status idsdk --no-pager
+```
+
+The status must show `active (running)`.
+
+## 6. Get the machine code
+
+With the API running:
+
+```bash
+curl http://127.0.0.1:8082/api/machine_code
+```
+
+Example answer:
+
+```json
+{"status": "ok", "code": 0, "message": "OK", "data": {"machine_code": "MAIMC.eyJyZXYi..."}}
+```
+
+Copy the whole code, starting with `MAIMC.`, without the quotes. It is one long line.
+
+Send it to MiniAiLive:
+
+- Email: info@miniai.live
+- WhatsApp: +1 916 270 2374
+- Telegram: @MiniAiLive
+
+Also tell them which license level you need:
+
+| License level | What it unlocks |
+| ------------- | --------------- |
+| Recognition | Reading the document: text, MRZ, barcode |
+| Liveness | Checking that the document is real and physical |
+| Recognition + Liveness | Everything |
+
+You receive a license key that starts with `MAI1.`.
+
+> The key works only on this machine. Reinstalling Linux or moving to another computer changes the machine code, so you need a new key.
+
+## 7. Activate the license
+
+With the API running, put your key in this command:
+
+```bash
+curl -X POST http://127.0.0.1:8082/api/activate --data-binary "MAI1.your_key_here"
+```
+
+A successful answer contains `"activated": true`. The key is saved in `license.txt`, so you activate only once.
+
+Check the license:
+
+```bash
+curl http://127.0.0.1:8082/api/license_status
+```
+
+Look for `"licensed": true`. `levelName` shows what is unlocked.
+
+### Other way: use the file
+
+Put the key on one line in `license.txt` in the project folder, then restart the API:
+
+- Docker: `sudo docker compose restart`
+- Direct install: press `Ctrl+C` and run `python3 app.py` again
+- Direct install with the boot service: `sudo systemctl restart idsdk`
+
+## 8. Use the API
+
+Base address: `http://127.0.0.1:8082`
+
+| Method | Route | License | What it does |
+| ------ | ----- | ------- | ------------ |
+| GET | `/api/health` | No | Checks that the API is running |
+| GET | `/api/machine_code` | No | Shows the machine code |
+| GET | `/api/license_status` | No | Shows the license |
+| POST | `/api/activate` | No | Activates a key |
+| POST | `/api/check_id` | Recognition | Reads the document |
+| POST | `/api/check_id_liveness` | Liveness | Checks that the document is real |
+| POST | `/api/check_mrz` | Recognition | Reads only the MRZ and barcode |
+| POST | `/api/check_id_full` | Both | Reads and checks in one request |
+
+### Scan a sample
+
+```bash
+curl -F "image=@assets/examples/samples/document(2)_front.png" \
+     -F "image2=@assets/examples/samples/document(2)_back.png" \
+     http://127.0.0.1:8082/api/check_id_full -o result.json
+```
+
+The answer is large because it includes cropped images, so this saves it to `result.json`.
+
+### Scan your own document
+
+```bash
+curl -F "image=@front.jpg" -F "image2=@back.jpg" \
+     http://127.0.0.1:8082/api/check_id_full -o result.json
+```
+
+`image` is the front. `image2` is the back and is optional, but send it when the document has one.
+
+### Call it from Python
+
+Needs the `requests` package (`pip install requests` in a virtual environment).
 
 ```python
 import requests
 
-# URL of the web API endpoint
-url = 'http://127.0.0.1:8093/api/check_id_liveness'
+API = "http://127.0.0.1:8082"
 
-# Path to the image file you want to send
-image_path = './test_image.jpg'
+with open("front.jpg", "rb") as f:
+    r = requests.post(f"{API}/api/check_id_full", files={"image": f}, timeout=60)
 
-# Read the image file and send it as form data
-files = {'image': open(image_path, 'rb')}
+body = r.json()
+if body["status"] != "ok":
+    raise RuntimeError(body["message"])
 
-try:
-    # Send POST request
-    response = requests.post(url, files=files)
-
-    # Check if the request was successful
-    if response.status_code == 200:
-        print('Request was successful!')
-        # Parse the JSON response
-        response_data = response.json()
-        print('Response Data:', response_data)
-    else:
-        print('Request failed with status code:', response.status_code)
-        print('Response content:', response.text)
-
-except requests.exceptions.RequestException as e:
-    print('An error occurred:', e)
+doc = body["data"]
+print("Document:", doc.get("documentName"))
+print("Number:", doc.get("ocr", {}).get("documentNumber"))
+print("Liveness:", doc.get("authenticity", {}).get("label"))
 ```
 
+`DOCUMENTATION.md` lists every option and result field.
 
-## Request license
-Feel free to [Contact US](https://www.miniai.live/contact/)  to get a trial License. We are 24/7 online on [WhatsApp](https://wa.me/+19162702374).
+## 9. Test page (optional)
 
+A web page for testing with your own images. The API must already be running and activated.
 
-## Face & IDSDK Online Demo, Resources
-<div style="display: flex; justify-content: center; align-items: center;"> 
-   <table style="text-align: center;">
-      <tr>
-         <td style="text-align: center; vertical-align: middle;"><a href="https://github.com/MiniAiLive"><img src="https://miniai.live/wp-content/uploads/2024/10/new_git-1-300x67.png" style="height: 60px; margin-right: 5px;" title="GITHUB"/></a></td> 
-         <td style="text-align: center; vertical-align: middle;"><a href="https://huggingface.co/MiniAiLive"><img src="https://miniai.live/wp-content/uploads/2024/10/new_hugging-1-300x67.png" style="height: 60px; margin-right: 5px;" title="HuggingFace"/></a></td> 
-         <td style="text-align: center; vertical-align: middle;"><a href="https://demo.miniai.live"><img src="https://miniai.live/wp-content/uploads/2024/10/new_gradio-300x67.png" style="height: 60px; margin-right: 5px;" title="Gradio"/></a></td> 
-      </tr> 
-      <tr>
-         <td style="text-align: center; vertical-align: middle;"><a href="https://docs.miniai.live/"><img src="https://miniai.live/wp-content/uploads/2024/10/a-300x70.png" style="height: 60px; margin-right: 5px;" title="Documentation"/></a></td> 
-         <td style="text-align: center; vertical-align: middle;"><a href="https://www.youtube.com/@miniailive"><img src="https://miniai.live/wp-content/uploads/2024/10/Untitled-1-300x70.png" style="height: 60px; margin-right: 5px;" title="Youtube"/></a></td> 
-         <td style="text-align: center; vertical-align: middle;"><a href="https://play.google.com/store/apps/dev?id=5831076207730531667"><img src="https://miniai.live/wp-content/uploads/2024/10/googleplay-300x62.png" style="height: 60px; margin-right: 5px;" title="Google Play"/></a></td>
-      </tr>
-   </table>
-</div>
+In a second terminal, in the project folder:
 
-## Our Products
+```bash
+sudo apt install -y python3-venv
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-demo.txt
+python3 demo
+```
 
-### Face Recognition SDK
-| No | Project | Features |
-|----|---------|-----------|
-| 1 | [FaceRecognition-SDK-Docker](https://github.com/MiniAiLive/FaceRecognition-SDK-Docker) | 1:1 & 1:N Face Matching SDK |
-| 2 | [FaceRecognition-SDK-Windows](https://github.com/MiniAiLive/FaceRecognition-SDK-Windows) | 1:1 & 1:N Face Matching SDK |
-| 3 | [FaceRecognition-SDK-Linux](https://github.com/MiniAiLive/FaceRecognition-SDK-Linux) | 1:1 & 1:N Face Matching SDK |
-| 4 | [FaceRecognition-LivenessDetection-SDK-Android](https://github.com/MiniAiLive/FaceRecognition-LivenessDetection-SDK-Android) | 1:1 & 1:N Face Matching, 2D & 3D Face Passive Liveness Detection SDK |
-| 5 | [FaceRecognition-LivenessDetection-SDK-iOS](https://github.com/MiniAiLive/FaceRecognition-LivenessDetection-SDK-iOS) | 1:1 & 1:N Face Matching, 2D & 3D Face Passive Liveness Detection SDK |
-| 6 | [FaceRecognition-LivenessDetection-SDK-CPP](https://github.com/MiniAiLive/FaceRecognition-LivenessDetection-SDK-CPP) | 1:1 & 1:N Face Matching, 2D & 3D Face Passive Liveness Detection SDK |
-| 7 | [FaceMatching-SDK-Android](https://github.com/MiniAiLive/FaceMatching-SDK-Android) | 1:1 Face Matching SDK |
-| 8 | [FaceAttributes-SDK-Android](https://github.com/MiniAiLive/FaceAttributes-SDK-Android) | Face Attributes, Age & Gender Estimation SDK |
+Open **http://127.0.0.1:9082** in your browser. Press `Ctrl+C` in the terminal to stop it.
 
-### Face Liveness Detection SDK
-| No | Project | Features |
-|----|---------|-----------|
-| 1 | [FaceLivenessDetection-SDK-Docker](https://github.com/MiniAiLive/FaceLivenessDetection-SDK-Docker) | 2D & 3D Face Passive Liveness Detection SDK |
-| 2 | [FaceLivenessDetection-SDK-Windows](https://github.com/MiniAiLive/FaceLivenessDetection-SDK-Windows) | 2D & 3D Face Passive Liveness Detection SDK |
-| 3 | [FaceLivenessDetection-SDK-Linux](https://github.com/MiniAiLive/FaceLivenessDetection-SDK-Linux) | 2D & 3D Face Passive Liveness Detection SDK |
-| 4 | [FaceLivenessDetection-SDK-Android](https://github.com/MiniAiLive/FaceLivenessDetection-SDK-Android) | 2D & 3D Face Passive Liveness Detection SDK |
-| 5 | [FaceLivenessDetection-SDK-iOS](https://github.com/MiniAiLive/FaceLivenessDetection-SDK-iOS) | 2D & 3D Face Passive Liveness Detection SDK |
+## 10. Everyday commands
 
-### ID Document Recognition SDK
-| No | Project | Features |
-|----|---------|-----------|
-| 1 | [ID-DocumentRecognition-SDK-Docker](https://github.com/MiniAiLive/ID-DocumentRecognition-SDK-Docker) | ID Document, Passport, Driver License, Credit Card, MRZ Recognition SDK |
-| 2 | [ID-DocumentRecognition-SDK-Windows](https://github.com/MiniAiLive/ID-DocumentRecognition-SDK-Windows) | ID Document, Passport, Driver License, Credit Card, MRZ Recognition SDK |
-| 3 | [ID-DocumentRecognition-SDK-Linux](https://github.com/MiniAiLive/ID-DocumentRecognition-SDK-Linux) | ID Document, Passport, Driver License, Credit Card, MRZ Recognition SDK |
-| 4 | [ID-DocumentRecognition-SDK-Android](https://github.com/MiniAiLive/ID-DocumentRecognition-SDK-Android) | ID Document, Passport, Driver License, Credit Card, MRZ Recognition SDK |
+Run these in the project folder.
 
-### ID Document Liveness Detection SDK
-| No | Project | Features |
-|----|---------|-----------|
-| 1 | [ID-DocumentLivenessDetection-SDK-Docker](https://github.com/MiniAiLive/ID-DocumentLivenessDetection-SDK-Docker) | ID Document Liveness Detection SDK |
-| 2 | [ID-DocumentLivenessDetection-SDK-Windows](https://github.com/MiniAiLive/ID-DocumentLivenessDetection-SDK-Windows) | ID Document Liveness Detection SDK |
-| 3 | [ID-DocumentLivenessDetection-SDK-Linux](https://github.com/MiniAiLive/ID-DocumentLivenessDetection-SDK-Linux) | ID Document Liveness Detection SDK |
+| Action | Docker | Direct install | Boot service (5.4) |
+| ------ | ------ | -------------- | ------------------ |
+| Start | `sudo docker compose start` | `source .venv/bin/activate`, then `python3 app.py` | `sudo systemctl start idsdk` |
+| Stop | `sudo docker compose stop` | `Ctrl+C` | `sudo systemctl stop idsdk` |
+| Restart | `sudo docker compose restart` | Stop, then start | `sudo systemctl restart idsdk` |
+| Logs | `sudo docker compose logs --tail 50` | Shown in the terminal | `sudo journalctl -u idsdk -n 50` |
 
-### Web & Desktop Demo
-| No | Project | Features |
-|----|---------|-----------|
-| 1 | [FaceRecognition-IDRecognition-Playground-Next.JS](https://github.com/MiniAiLive/FaceRecognition-IDRecognition-Playground-Next.JS) | FaceSDK & IDSDK Playground |
-| 2 | [FaceCapture-LivenessDetection-Next.JS](https://github.com/MiniAiLive/FaceCapture-LivenessDetection-Next.JS) | Face Capture, Face LivenessDetection, Face Attributes |
-| 3 | [FaceMatching-Windows-App](https://github.com/MiniAiLive/FaceMatching-Windows-App) | 1:1 Face Matching Windows Demo Application |
+With Docker, the API starts again after a reboot unless you stopped it yourself.
 
-## About MiniAiLive
-[MiniAiLive](https://www.miniai.live/) is a leading AI solutions company specializing in computer vision and machine learning technologies. We provide cutting-edge solutions for various industries, leveraging the power of AI to drive innovation and efficiency.
+If you change the files in `lib/cpu/` or the Python code while using Docker, rebuild:
 
-## Contact US
-For any inquiries or questions, please contact us on [WhatsApp](https://wa.me/+19162702374).
+```bash
+sudo docker compose up -d --build
+```
 
-<p align="center">
-<a target="_blank" href="https://t.me/@assam38"><img src="https://img.shields.io/badge/telegram-@MiniAiLive-blue.svg?logo=telegram" alt="www.miniai.live"></a>&emsp;
-<a target="_blank" href="https://wa.me/+15168245948"><img src="https://img.shields.io/badge/whatsapp-MiniAiLive-blue.svg?logo=whatsapp" alt="www.miniai.live"></a>&emsp;
-</p>
+## 11. Security
+
+The API has **no login**. By default, any computer that can reach port 8082 can use it. Unless other computers need it, limit it to this machine.
+
+**Docker:** in `docker-compose.yml`, change
+
+```yaml
+      - "8082:8082"
+```
+
+to
+
+```yaml
+      - "127.0.0.1:8082:8082"
+```
+
+then run `sudo docker compose up -d`.
+
+**Direct install:** start it with
+
+```bash
+MINIAI_BIND_HOST=127.0.0.1 python3 app.py
+```
+
+For the boot service, add `Environment=MINIAI_BIND_HOST=127.0.0.1` under `[Service]` in `/etc/systemd/system/idsdk.service`, then run `sudo systemctl daemon-reload` and `sudo systemctl restart idsdk`.
+
+If other computers do need the API, put it behind a reverse proxy with HTTPS and a login. The test page on port 9082 is also open to the network, so run it only while testing.
+
+## 12. Troubleshooting
+
+### Installation and startup
+
+| Problem | Fix |
+| ------- | --- |
+| `version 'GLIBC_2.38' not found` | Your Linux is too old for a direct install. Use [Docker](#4-method-a-docker) or Ubuntu 24.04. |
+| `missing .../libMiniAiIDSDK.so` | The engine files are not in `lib/cpu/`. See [step 3](#3-prepare-the-project). |
+| Docker build stops at `COPY lib` or `test -f ./lib/cpu/...` | Same cause: engine files are missing from `lib/cpu/`. |
+| `externally-managed-environment` | Run `source .venv/bin/activate` before `pip install`. |
+| `No module named 'flask'` | Run `source .venv/bin/activate`, then `pip install -r requirements.txt`. |
+| `permission denied` from Docker | Put `sudo` before the command. |
+| `Connection refused` | The API is not running or still starting. Wait a minute, then check the logs. |
+| `Address already in use` / `port is already allocated` | Port 8082 is taken. Find the program with `sudo ss -ltnp \| grep 8082` and stop it. |
+| `SDK init failed` | Check free memory (`free -h`) and shared memory (`df -h /dev/shm`). The engine unpacks about 600 MB into `/dev/shm`. |
+
+### License
+
+| Message | Fix |
+| ------- | --- |
+| `LICENSE_INVALID_FORMAT` | The key is incomplete. Copy the whole `MAI1.` line. |
+| `LICENSE_INVALID_SIGNATURE` | The key was changed or is not from MiniAiLive. Copy it again. |
+| `LICENSE_MACHINE_MISMATCH` | The key is for another machine code. Send MiniAiLive this machine's code. |
+| `LICENSE_WRONG_PRODUCT` | The key is for another MiniAiLive product. |
+| `LICENSE_EXPIRED` | Ask MiniAiLive for a renewal. |
+| `LICENSE_CLOCK_TAMPER` | The system date was set back. Correct the date and time. |
+| `Device or resource busy` when activating in Docker | The key was probably rejected. See below. |
+
+To see the real reason for a rejected key in Docker, put the correct key in `license.txt`, restart, and read the status and logs:
+
+```bash
+sudo docker compose restart
+curl http://127.0.0.1:8082/api/license_status
+sudo docker compose logs --tail 50
+```
+
+If it is still not licensed, compare the current machine code with the one you sent to MiniAiLive.
+
+### Scanning
+
+| Problem | Fix |
+| ------- | --- |
+| `No image` | Check the file path and keep the `@` before it: `-F "image=@front.jpg"`. |
+| `code` is 0 but no document name | No document was recognized. Use a sharp, well-lit photo that shows the whole document. |
+| Fields or liveness are empty | Your license level does not include them, or you called a route that does not return them. |
