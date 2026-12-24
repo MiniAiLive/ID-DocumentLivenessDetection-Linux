@@ -1,21 +1,6 @@
-# Linux Guide: MiniAiLive ID Recognition + Liveness API
+# MiniAiLive IDSDK-All-In-One for Linux.
 
-How to set up a fresh Linux machine, get the machine code, activate the license and run the API.
-
-**Contents**
-
-1. [Requirements](#1-requirements)
-2. [Choose how to run it](#2-choose-how-to-run-it)
-3. [Prepare the project](#3-prepare-the-project)
-4. [Method A: Docker](#4-method-a-docker)
-5. [Method B: Direct install](#5-method-b-direct-install)
-6. [Get the machine code](#6-get-the-machine-code)
-7. [Activate the license](#7-activate-the-license)
-8. [Use the API](#8-use-the-api)
-9. [Test page (optional)](#9-test-page-optional)
-10. [Everyday commands](#10-everyday-commands)
-11. [Security](#11-security)
-12. [Troubleshooting](#12-troubleshooting)
+- [ ] Download the [Latest Full Code SDK (recommended)](https://drive.google.com/file/d/1LQuOp9N6V25yagutg54XpeniGffSgEu3/view?usp=sharing).
 
 ---
 
